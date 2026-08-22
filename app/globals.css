@@ -1,26 +1,130 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────
+   ORBIT — design tokens
+   Dark-locked by brief. HUD / Sci-Fi FUI direction:
+   near-black base, star white, launch blue, per-act accents.
+   ───────────────────────────────────────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #05060a;
+  --foreground: #f8fafc;
+
+  --void: #05060a;
+  --void-soft: #0b0b10;
+  --surface: #111219;
+  --border: #1e293b;
+
+  --star: #f8fafc;
+  --dust: #94a3b8;
+  --dim: #4b5563;
+
+  /* per-act accents — driven from JS via --act-accent */
+  --launch: #dbeafe;
+  --sky: #3b82f6;
+  --orbit: #60a5fa;
+  --nebula: #c084fc;
+  --discovery: #22d3ee;
+  --reentry: #fb923c;
+
+  --act-accent: var(--sky);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-void: var(--void);
+  --color-void-soft: var(--void-soft);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-star: var(--star);
+  --color-dust: var(--dust);
+  --color-dim: var(--dim);
+  --color-accent: var(--act-accent);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--void);
+  /* Lenis drives scrolling; native smooth-scroll would fight it. */
+  scroll-behavior: auto;
 }
 
 body {
-  background: var(--background);
+  background: var(--void);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-display), system-ui, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* HUD chrome primitives */
+.hud-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--dust);
+}
+
+.hud-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--act-accent) 55%, transparent),
+    transparent
+  );
+}
+
+.tabular {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Film grain — fixed + pointer-events-none only, never on a scroll container */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: color-mix(in oklab, var(--act-accent) 40%, transparent);
+  color: var(--star);
+}
+
+:focus-visible {
+  outline: 2px solid var(--act-accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .grain::after {
+    display: none;
+  }
 }

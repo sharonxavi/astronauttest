@@ -1,0 +1,32 @@
+import { writeFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+
+/**
+ * Development-only frame capture.
+ *
+ * The preview pane this project is built against runs hidden, which suspends
+ * requestAnimationFrame and blocks screenshots. This lets the page hand a
+ * manually-rendered frame back to disk so the result can actually be looked at.
+ * Returns 404 in production so it can never ship as an endpoint.
+ */
+export async function POST(request: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return new Response("Not found", { status: 404 });
+  }
+
+  const { dataUrl, name } = (await request.json()) as { dataUrl?: string; name?: string };
+  if (!dataUrl?.startsWith("data:image/")) {
+    return Response.json({ ok: false, error: "expected an image data URL" }, { status: 400 });
+  }
+
+  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  const ext = dataUrl.slice(11, dataUrl.indexOf(";")) === "png" ? "png" : "jpg";
+  const safe = (name ?? "frame").replace(/[^a-z0-9_-]/gi, "").slice(0, 40) || "frame";
+
+  const dir = path.join(process.cwd(), ".captures");
+  await mkdir(dir, { recursive: true });
+  const file = path.join(dir, `${safe}.${ext}`);
+  await writeFile(file, Buffer.from(base64, "base64"));
+
+  return Response.json({ ok: true, file, bytes: Buffer.from(base64, "base64").length });
+}
