@@ -16,6 +16,7 @@ import {
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { scrollState, lerp } from "@/lib/scrollStore";
 import { subjectScreen } from "@/lib/subject";
+import { buildPoseRig, applyPose, type PoseRig } from "@/lib/pose";
 
 const MODEL = "/models/astronaut.glb";
 const DRACO = "/draco/";
@@ -86,6 +87,7 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
   // drives a slow re-check afterwards. Measuring the bind pose alone left the
   // astronaut's head clipped off the top of frame once the clip re-posed it.
   const fit = useRef({ scale: 1, ready: false, frames: 0 });
+  const rig = useRef<PoseRig>([]);
 
   /**
    * Two bones - the root joint at the feet and the head - whose midpoint tracks
@@ -134,17 +136,28 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
       if (!low && /rootjoint|^root/.test(name)) low = o;
     });
     anchors.current = { low, high };
+    rig.current = buildPoseRig(model);
   }, [model]);
 
   useEffect(() => {
-    const clip = actions?.floating ?? actions?.idle;
-    if (!clip) return;
-    // Under reduced motion the pose still reads as alive, it just holds still -
-    // a zero time scale freezes the clip instead of dropping it.
-    clip.reset().setLoop(LoopRepeat, Infinity).fadeIn(0.4).play();
-    clip.setEffectiveTimeScale(reduce ? 0 : 0.55);
+    const floating = actions?.floating;
+    const idle = actions?.idle;
+    const playing = [floating, idle].filter(Boolean);
+    if (playing.length === 0) return;
+
+    // Both clips run together at different rates, so the two never line up and
+    // the body never settles into a visible loop. Under reduced motion the pose
+    // still reads as alive, it just holds still.
+    floating?.reset().setLoop(LoopRepeat, Infinity).fadeIn(0.5).play();
+    floating?.setEffectiveWeight(1);
+    floating?.setEffectiveTimeScale(reduce ? 0 : 0.95);
+
+    idle?.reset().setLoop(LoopRepeat, Infinity).fadeIn(0.5).play();
+    idle?.setEffectiveWeight(0.35);
+    idle?.setEffectiveTimeScale(reduce ? 0 : 0.62);
+
     return () => {
-      clip.fadeOut(0.2);
+      for (const clip of playing) clip?.fadeOut(0.25);
     };
   }, [actions, reduce]);
 
@@ -188,7 +201,11 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
       }
       if (n > 0) {
         centre.divideScalar(n);
-        box.position.sub(centre);
+        // Ease toward centre instead of snapping to it. A hard per-frame lock
+        // subtracts the clip's own translation, which is what made the figure
+        // look pinned in place: correct slow drift, keep the animation.
+        const rate = fit.current.frames < 40 ? 1 : 0.035;
+        box.position.addScaledVector(centre, -rate);
       }
     }
 
@@ -197,6 +214,10 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
     const act = scrollState.act;
     const ap = scrollState.actProgress;
 
+    // Pose the skeleton on top of the clip. Faded in over the first second so
+    // the figure settles into the attitude rather than snapping into it.
+    applyPose(rig.current, reduce ? 0 : t, reduce ? 1 : Math.min(1, fit.current.frames / 60));
+
     if (reduce) {
       g.rotation.set(0.05, 0.45, 0);
       g.position.set(0, 0, 0);
@@ -204,14 +225,21 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
     }
 
     // Zero-G (act 2) is the hero moment: scroll maps straight to a full tumble.
+    //
+    // Rotation used to be scroll-only, so the figure froze the moment the
+    // reader stopped scrolling. Every axis now carries a continuous term as
+    // well: in free fall nothing holds an attitude, so he is always turning.
     const tumble = act === 2 ? ap : act > 2 ? 1 : 0;
-    g.rotation.y = p * Math.PI * 2.6 + tumble * Math.PI * 1.8;
-    g.rotation.x = Math.sin(p * Math.PI * 2) * 0.5 + tumble * Math.PI * 0.55;
-    g.rotation.z = Math.sin(p * Math.PI * 3.1) * 0.22;
+    g.rotation.y = p * Math.PI * 2.6 + tumble * Math.PI * 1.8 + t * 0.13;
+    g.rotation.x =
+      Math.sin(p * Math.PI * 2) * 0.5 + tumble * Math.PI * 0.55 + Math.sin(t * 0.29) * 0.2;
+    g.rotation.z = Math.sin(p * Math.PI * 3.1) * 0.22 + Math.cos(t * 0.22) * 0.16;
 
-    // Idle float on top of the clip, so a paused scroll is never fully static.
-    g.position.y = Math.sin(t * 0.7) * 0.08 + Math.sin(p * Math.PI) * 0.25;
-    g.position.x = Math.cos(t * 0.45) * 0.05 + Math.sin(p * Math.PI * 1.7) * 0.35;
+    // Free drift on top of the clip, wide enough to read at this camera distance.
+    g.position.y = Math.sin(t * 0.53) * 0.17 + Math.sin(p * Math.PI) * 0.25;
+    g.position.x =
+      Math.cos(t * 0.37) * 0.14 + Math.sin(t * 0.19) * 0.07 + Math.sin(p * Math.PI * 1.7) * 0.35;
+    g.position.z = Math.sin(t * 0.31) * 0.1;
 
     // Draw the figure in a touch as it tucks for re-entry.
     if (fit.current.ready) {
