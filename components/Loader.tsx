@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValue, useMotionValueEvent } from "motion/react";
 
-const MIN_MS = 1100; // never flash — the gate is part of the story
+const MIN_MS = 1100; // never flash - the gate is part of the story
 
 /**
  * Launch gate. Holds the page until fonts and the WebGL context are up, with a

@@ -28,7 +28,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     };
 
     if (reduce) {
-      // Native scroll, no smoothing — the store still needs feeding so the
+      // Native scroll, no smoothing - the store still needs feeding so the
       // scene and HUD track position.
       scrollLock.stop = () => {
         document.documentElement.style.overflow = "hidden";
@@ -45,7 +45,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       duration: 1.15,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      // Never fight native touch scrolling — iOS Safari especially.
+      // Never fight native touch scrolling - iOS Safari especially.
       syncTouch: false,
       touchMultiplier: 1.6,
     });
@@ -64,6 +64,30 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
       w.__scroll = { scrollProgress, scrollYPx, scrollVelocity };
     }
 
+    // Route in-page anchors through Lenis. A native hash jump teleports the
+    // scroll position, which Lenis then fights on its next frame - the result
+    // is a visible snap-back. Handled here so every anchor on the page eases.
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      const link = (event.target as HTMLElement | null)?.closest?.('a[href^="#"]');
+      if (!(link instanceof HTMLAnchorElement)) return;
+
+      const id = link.getAttribute("href")?.slice(1);
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+
+      event.preventDefault();
+      lenis.scrollTo(target, { offset: 0, duration: 1.4 });
+      // Keep the URL and focus honest for keyboard and screen-reader users.
+      history.replaceState(null, "", `#${id}`);
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    };
+    document.addEventListener("click", onClick);
+
     let frameId = 0;
     const raf = (time: number) => {
       lenis.raf(time);
@@ -72,6 +96,7 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     frameId = requestAnimationFrame(raf);
 
     return () => {
+      document.removeEventListener("click", onClick);
       cancelAnimationFrame(frameId);
       lenis.destroy();
       scrollLock.stop = () => {};

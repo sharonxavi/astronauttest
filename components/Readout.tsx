@@ -5,7 +5,7 @@ import { useMotionValueEvent, type MotionValue } from "motion/react";
 
 /**
  * Telemetry number that counts with scroll. The value is written straight to
- * textContent from the motion value — the component never re-renders.
+ * textContent from the motion value - the component never re-renders.
  */
 export default function Readout({
   value,

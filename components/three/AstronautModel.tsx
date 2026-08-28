@@ -15,11 +15,12 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { scrollState, lerp } from "@/lib/scrollStore";
+import { subjectScreen } from "@/lib/subject";
 
 const MODEL = "/models/astronaut.glb";
 const DRACO = "/draco/";
 
-/** Target height in world units — the rig's camera distances assume roughly this. */
+/** Target height in world units - the rig's camera distances assume roughly this. */
 const TARGET_HEIGHT = 1.95;
 
 type MaybeSkinned = Mesh & {
@@ -87,7 +88,7 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
   const fit = useRef({ scale: 1, ready: false, frames: 0 });
 
   /**
-   * Two bones — the root joint at the feet and the head — whose midpoint tracks
+   * Two bones - the root joint at the feet and the head - whose midpoint tracks
    * the body's centre for the cost of two matrix reads. The clip animates the
    * model's root transform, so a one-off bounds measurement drifts out of frame;
    * re-measuring per-vertex every frame would cost far more than this.
@@ -97,7 +98,13 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
     high: null,
   });
   const scratch = useMemo(
-    () => ({ a: new Vector3(), b: new Vector3(), m: new Matrix4() }),
+    () => ({
+      a: new Vector3(),
+      b: new Vector3(),
+      m: new Matrix4(),
+      top: new Vector3(),
+      bottom: new Vector3(),
+    }),
     [],
   );
 
@@ -132,7 +139,7 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
   useEffect(() => {
     const clip = actions?.floating ?? actions?.idle;
     if (!clip) return;
-    // Under reduced motion the pose still reads as alive, it just holds still —
+    // Under reduced motion the pose still reads as alive, it just holds still -
     // a zero time scale freezes the clip instead of dropping it.
     clip.reset().setLoop(LoopRepeat, Infinity).fadeIn(0.4).play();
     clip.setEffectiveTimeScale(reduce ? 0 : 0.55);
@@ -146,7 +153,7 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
     const box = inner.current;
     if (!g || !box) return;
 
-    // Scale is measured from the posed bounds over the first frames only —
+    // Scale is measured from the posed bounds over the first frames only -
     // per-vertex skinned bounds are far too expensive to run every frame.
     fit.current.frames++;
     if (fit.current.frames <= 24) {
@@ -211,6 +218,27 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
       const tuck = act === 5 ? ap : 0;
       box.scale.setScalar(fit.current.scale * lerp(1, 0.94, tuck));
     }
+
+    // Publish where the figure landed on screen so the interface chrome can
+    // track it. Three projections per frame, not a bounds recompute.
+    g.updateMatrixWorld(true);
+    const half = TARGET_HEIGHT * 0.5;
+    scratch.top.set(0, half, 0).applyMatrix4(g.matrixWorld).project(state.camera);
+    scratch.bottom.set(0, -half, 0).applyMatrix4(g.matrixWorld).project(state.camera);
+
+    const { width, height } = state.size;
+    const topY = (-scratch.top.y * 0.5 + 0.5) * height;
+    const bottomY = (-scratch.bottom.y * 0.5 + 0.5) * height;
+    const centreX = ((scratch.top.x + scratch.bottom.x) * 0.5 * 0.5 + 0.5) * width;
+
+    subjectScreen.x = centreX;
+    subjectScreen.y = (topY + bottomY) * 0.5;
+    subjectScreen.h = Math.abs(bottomY - topY);
+    subjectScreen.visible =
+      scratch.top.z < 1 &&
+      centreX > -200 &&
+      centreX < width + 200 &&
+      subjectScreen.h > 24;
   });
 
   return (

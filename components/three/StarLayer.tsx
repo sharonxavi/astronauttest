@@ -7,7 +7,7 @@ import { scrollState, band, smoothstep } from "@/lib/scrollStore";
 
 /**
  * Wraps the star field so it can appear as the atmosphere thins and disappear
- * again on re-entry — drei's <Stars> has no opacity control of its own, so the
+ * again on re-entry - drei's <Stars> has no opacity control of its own, so the
  * group's visibility and scale do the work.
  */
 export default function StarLayer({

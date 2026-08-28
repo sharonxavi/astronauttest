@@ -5,7 +5,7 @@ import AstronautPrimitive from "./AstronautPrimitive";
 import AstronautModel from "./AstronautModel";
 
 /**
- * If the GLB fails — network, decoder, or a WebGL quirk — fall back to the
+ * If the GLB fails - network, decoder, or a WebGL quirk - fall back to the
  * primitive build rather than leaving a hole where the astronaut should be.
  */
 class ModelBoundary extends Component<

@@ -50,7 +50,7 @@ const ATMO_FRAG = /* glsl */ `
  * atmosphere shell that thickens on re-entry. Scroll owns its position through
  * the flight; its own rotation clip is ignored in favour of scroll-linked spin.
  */
-export default function Earth() {
+export default function Earth({ reduce = false }: { reduce?: boolean }) {
   const group = useRef<Group>(null);
   const inner = useRef<Group>(null);
   const atmoMat = useRef<ShaderMaterial>(null);
@@ -69,7 +69,7 @@ export default function Earth() {
     [],
   );
 
-  // Measure after mount, never during render — see AstronautModel for why.
+  // Measure after mount, never during render - see AstronautModel for why.
   useLayoutEffect(() => {
     const box = new Box3().setFromObject(model);
     const size = new Vector3();
@@ -111,8 +111,10 @@ export default function Earth() {
       g.position.set(0, lerp(-30, -2.4, home), lerp(-42, -6.5, home));
     }
 
-    g.rotation.y = t * 0.018 + p * 0.5;
-    g.rotation.z = 0.28; // axial tilt — a dead-straight globe reads as CGI
+    // Position stays scroll-driven (the reader is in control of that); only the
+    // autonomous spin stops.
+    g.rotation.y = (reduce ? 0 : t * 0.018) + p * 0.5;
+    g.rotation.z = 0.28; // axial tilt - a dead-straight globe reads as CGI
 
     g.visible = presence > 0.01;
 
@@ -120,7 +122,7 @@ export default function Earth() {
     // single-mesh model, so the traversal is free, and mutating through the ref
     // keeps render values untouched.
     //
-    // Only go transparent while actually fading — a permanently transparent
+    // Only go transparent while actually fading - a permanently transparent
     // globe sorts badly against the atmosphere shell.
     const fading = presence < 0.995;
     const first = !tuned.current;

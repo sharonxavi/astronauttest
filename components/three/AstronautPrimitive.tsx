@@ -11,7 +11,7 @@ const VISOR = "#0b1220";
 
 /**
  * Primitive fallback astronaut. Used while the GLB streams in, and permanently
- * if it fails to load or WebGL is degraded — the scene must never be empty.
+ * if it fails to load or WebGL is degraded - the scene must never be empty.
  */
 export default function AstronautPrimitive({ reduce = false }: { reduce?: boolean }) {
   const root = useRef<Group>(null);
@@ -42,7 +42,7 @@ export default function AstronautPrimitive({ reduce = false }: { reduce?: boolea
     g.rotation.x = Math.sin(p * Math.PI * 2) * 0.5 + tumble * Math.PI * 0.55;
     g.rotation.z = Math.sin(p * Math.PI * 3.1) * 0.22;
 
-    // Idle float — never fully static, even on a paused scroll.
+    // Idle float - never fully static, even on a paused scroll.
     const breathe = Math.sin(t * 0.7) * 0.08;
     const drift = Math.cos(t * 0.45) * 0.05;
     g.position.y = breathe + Math.sin(p * Math.PI) * 0.25;

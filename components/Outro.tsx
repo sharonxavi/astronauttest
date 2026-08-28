@@ -14,10 +14,9 @@ export default function Outro() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-20%" }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className="mx-auto w-full max-w-2xl text-center"
+        className="scrim scrim-strong mx-auto w-full max-w-2xl text-center"
       >
-        <span className="hud-label">Mission complete</span>
-        <h2 className="mt-6 text-[clamp(2rem,6vw,4rem)] font-light leading-[1.02] tracking-[-0.03em]">
+        <h2 className="text-[clamp(2rem,6vw,4rem)] font-light leading-[1.02] tracking-[-0.03em]">
           Every flight starts as
           <br />
           somebody&rsquo;s impossible idea.
@@ -36,16 +35,16 @@ export default function Outro() {
           </a>
           <a
             href="#zero-g"
-            className="inline-flex cursor-pointer items-center whitespace-nowrap rounded-full border border-border px-7 py-3.5 text-sm font-light text-dust transition-colors duration-200 hover:border-[var(--act-accent)] hover:text-star"
+            className="inline-flex cursor-pointer items-center whitespace-nowrap rounded-full border border-star/35 bg-void/55 px-7 py-3.5 text-sm font-light text-star backdrop-blur-sm transition-colors duration-200 hover:border-[var(--act-accent)] hover:bg-void/75"
           >
             Replay zero-g
           </a>
         </div>
 
-        <div className="mt-20 flex items-center justify-between border-t border-border pt-6">
+        <footer className="mt-20 flex items-center justify-between border-t border-border pt-6">
           <span className="hud-label">ORBIT / MSN-04</span>
           <span className="hud-label tabular">SPLASHDOWN 11:04:16</span>
-        </div>
+        </footer>
       </motion.div>
     </section>
   );

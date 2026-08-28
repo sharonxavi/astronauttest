@@ -8,10 +8,11 @@ import Astronaut from "./Astronaut";
 import Nebula from "./Nebula";
 import Rig from "./Rig";
 import StarLayer from "./StarLayer";
+import Effects from "./Effects";
 
 /**
  * The fixed 3D layer. Sits behind the scrolling content, which is transparent
- * throughout — the canvas never scrolls, only its contents move.
+ * throughout - the canvas never scrolls, only its contents move.
  */
 export default function Scene({ onReady }: { onReady?: () => void }) {
   const reduce = useReducedMotion() ?? false;
@@ -29,7 +30,7 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
       <Canvas
         dpr={[1, mobile ? 1.5 : 2]}
-        gl={{ antialias: !mobile, powerPreference: "high-performance", alpha: true }}
+        gl={{ antialias: false, powerPreference: "high-performance", alpha: true }}
         camera={{ fov: 42, near: 0.1, far: 220, position: [0, 0, 5] }}
         shadows={false}
         onCreated={(state) => {
@@ -50,9 +51,10 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
             speed={reduce ? 0 : 0.4}
           />
         </StarLayer>
-        <Nebula mobile={mobile} />
+        <Nebula mobile={mobile} reduce={reduce} />
         <Rig reduce={reduce} />
         <Astronaut reduce={reduce} />
+        <Effects mobile={mobile} />
         <AdaptiveDpr pixelated />
         <Preload all />
       </Canvas>

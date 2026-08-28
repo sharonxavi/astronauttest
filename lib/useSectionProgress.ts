@@ -9,7 +9,7 @@ import { scrollYPx } from "./scrollStore";
  * matching motion's ["start end", "end start"] offset: 0 when the section's top
  * reaches the bottom of the viewport, 1 when its bottom leaves the top.
  *
- * Measured on mount and on resize only — never per frame.
+ * Measured on mount and on resize only - never per frame.
  */
 export function useSectionProgress(ref: RefObject<HTMLElement | null>): MotionValue<number> {
   const [bounds, setBounds] = useState({ start: 0, end: 1 });

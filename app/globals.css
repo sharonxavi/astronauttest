@@ -94,6 +94,35 @@ html.lenis body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Copy that overlays the 3D subject needs its own ground, or the astronaut
+   eats the labels behind him. Radial and very soft, so it never reads as a box. */
+.scrim {
+  position: relative;
+}
+.scrim::before {
+  content: "";
+  position: absolute;
+  inset: -8% -12%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    62% 58% at 50% 50%,
+    color-mix(in oklab, var(--void) 82%, transparent) 0%,
+    transparent 72%
+  );
+}
+
+/* The closing section sits over the full-frame Earth, so it needs more ground. */
+.scrim-strong::before {
+  inset: -14% -22%;
+  background: radial-gradient(
+    68% 62% at 50% 50%,
+    color-mix(in oklab, var(--void) 92%, transparent) 0%,
+    color-mix(in oklab, var(--void) 62%, transparent) 46%,
+    transparent 78%
+  );
+}
+
 /* Film grain — fixed + pointer-events-none only, never on a scroll container */
 .grain::after {
   content: "";

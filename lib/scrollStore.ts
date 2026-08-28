@@ -5,7 +5,7 @@ import { ACTS, ACT_RANGES } from "./acts";
  * Lenis is the single source of scroll truth for the whole page.
  *
  * Motion's own `useScroll()` listens for native scroll events, which Lenis does
- * not reliably emit — running both means two clocks that can drift apart. These
+ * not reliably emit - running both means two clocks that can drift apart. These
  * shared motion values are fed once, from Lenis, and every animated component
  * derives from them. One clock, no drift.
  */
@@ -18,7 +18,7 @@ export const scrollVelocity = motionValue(0);
  *
  * The R3F canvas renders through its own reconciler, so passing scroll through
  * React context/state would mean re-rendering the tree on every frame. Instead a
- * single subscriber writes here and `useFrame` reads it — zero re-renders, and
+ * single subscriber writes here and `useFrame` reads it - zero re-renders, and
  * the DOM side keeps using motion values independently.
  */
 export const scrollState = {

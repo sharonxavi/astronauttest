@@ -9,7 +9,7 @@ const [, IGNITION_END] = ACT_RANGES[0];
 
 /**
  * Act 1 chrome: the countdown ticks down with scroll and the frame kicks once at
- * zero. Both are driven off motion values — the shake is a transform on a
+ * zero. Both are driven off motion values - the shake is a transform on a
  * wrapper, never a layout property.
  */
 export default function Countdown() {
