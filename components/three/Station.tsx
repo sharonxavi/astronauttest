@@ -201,15 +201,21 @@ export default function Station({ reduce = false }: { reduce?: boolean }) {
     if (!g) return;
 
     const p = scrollState.progress;
-    const transit = band(p, 0.16, 0.44);
-    const presence = smoothstep(band(p, 0.17, 0.22)) * (1 - smoothstep(band(p, 0.38, 0.44)));
+    const transit = band(p, 0.14, 0.46);
+    // Wider ramps than the old bands: this drives real size now, not just a
+    // visibility flag, so it needs room to read as approach and departure.
+    const presence = smoothstep(band(p, 0.145, 0.245)) * (1 - smoothstep(band(p, 0.36, 0.455)));
 
     g.visible = presence > 0.01;
     if (!g.visible) return;
 
     const t = state.clock.elapsedTime;
 
-    g.position.set(lerp(-14, 12, transit), lerp(8.2, 4.4, transit), lerp(-34, -27, transit));
+    // It used to slide across while getting closer the whole way, then blink
+    // out. Depth is a parabola instead: far, closest at mid-pass, far again, so
+    // it approaches and recedes and perspective does most of the fade for us.
+    const depth = 1 - 4 * (transit - 0.5) * (transit - 0.5);
+    g.position.set(lerp(-20, 18, transit), lerp(9.2, 4.0, transit), lerp(-54, -27, depth));
 
     // The wings are thin in Y and the truss runs along X, so the station only
     // reads when it is tilted toward the camera and kept off the axis. The
@@ -220,7 +226,10 @@ export default function Station({ reduce = false }: { reduce?: boolean }) {
       lerp(-0.38, 0.42, transit) + (reduce ? 0 : t * 0.01),
       lerp(0.1, 0.3, transit),
     );
-    g.scale.setScalar(lerp(1.5, 1.05, transit));
+    // Scale carries the last of the fade. At the extremes it is already far
+    // enough away to be a few pixels, so shrinking the rest of the way out is
+    // imperceptible rather than a pop.
+    g.scale.setScalar(1.35 * presence);
 
     if (beacon.current) {
       const m = beacon.current.material as MeshBasicMaterial;
