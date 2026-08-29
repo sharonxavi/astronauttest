@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { Suspense, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { DirectionalLight, PointLight } from "three";
 import { ACTS } from "@/lib/acts";
@@ -61,7 +61,13 @@ export default function Rig({ reduce = false }: { reduce?: boolean }) {
       <pointLight ref={fill} position={[-4, -1.5, 2.5]} intensity={12} distance={30} decay={2} />
       <pointLight ref={rim} position={[0, -2.4, -3]} color="#ff7a2f" intensity={0} distance={22} decay={2} />
 
-      <Earth reduce={reduce} />
+      {/* Earth needs its own boundary. Without one its useGLTF suspends the
+          whole canvas subtree, so the WebGL context is never created, the
+          launch gate never clears, and a 1.6 MB model sits on the critical
+          path for first view. The planet is below frame at ignition anyway. */}
+      <Suspense fallback={null}>
+        <Earth reduce={reduce} />
+      </Suspense>
 
       <Anomaly />
 
