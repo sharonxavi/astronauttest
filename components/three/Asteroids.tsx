@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   Color,
@@ -36,17 +36,60 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
   const count = mobile ? 34 : 78;
 
   const geometry = useMemo(() => {
-    const geo = new IcosahedronGeometry(1, 1);
+    // Subdivided twice: enough facets for the displacement to carve real
+    // hollows and ridges rather than just tilting a handful of big planes.
+    const geo = new IcosahedronGeometry(1, 3);
     const pos = geo.attributes.position;
     const v = new Vector3();
 
+    // Hash by direction, so vertices shared between faces always agree and the
+    // silhouette stays closed.
+    const hash = (x: number, y: number, z: number) => {
+      const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+      return n - Math.floor(n);
+    };
+    const smooth = (x: number, y: number, z: number) => {
+      // Cheap value noise: hash the lattice cell and blend across it.
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const fx = x - ix, fy = y - iy, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uy = fy * fy * (3 - 2 * fy);
+      const uz = fz * fz * (3 - 2 * fz);
+      let acc = 0;
+      for (let dz = 0; dz <= 1; dz++) {
+        for (let dy = 0; dy <= 1; dy++) {
+          for (let dx = 0; dx <= 1; dx++) {
+            const w =
+              (dx ? ux : 1 - ux) * (dy ? uy : 1 - uy) * (dz ? uz : 1 - uz);
+            acc += w * hash(ix + dx, iy + dy, iz + dz);
+          }
+        }
+      }
+      return acc;
+    };
+
     for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i);
-      // Push each vertex along its own normal by a fixed amount per direction,
-      // so shared vertices stay welded and the silhouette stays closed.
-      const key = Math.abs(v.x * 12.9898 + v.y * 78.233 + v.z * 37.719);
-      const jitter = 0.62 + (key - Math.floor(key)) * 0.72;
-      v.multiplyScalar(jitter);
+      const d = v.clone().normalize();
+
+      // Three octaves: broad lumps, then ridges, then grit.
+      let amp = 0.30;
+      let freq = 1.9;
+      let disp = 0;
+      for (let o = 0; o < 3; o++) {
+        disp += (smooth(d.x * freq + 11, d.y * freq + 5, d.z * freq + 3) - 0.5) * amp;
+        amp *= 0.46;
+        freq *= 2.35;
+      }
+
+      // A couple of gouges, so each rock has a readable dent or two.
+      const crater = Math.pow(
+        Math.max(0, smooth(d.x * 1.15 - 7, d.y * 1.15 + 2, d.z * 1.15 + 9)),
+        6,
+      );
+      disp -= crater * 0.26;
+
+      v.multiplyScalar(1 + disp);
       pos.setXYZ(i, v.x, v.y, v.z);
     }
     pos.needsUpdate = true;
@@ -56,16 +99,78 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
     return geo;
   }, []);
 
-  const material = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        color: new Color("#6b6660"),
-        roughness: 0.96,
-        metalness: 0.02,
-        flatShading: true,
-      }),
-    [],
-  );
+  const material = useMemo(() => {
+    const mat = new MeshStandardMaterial({
+      color: new Color("#7a736a"),
+      roughness: 0.94,
+      metalness: 0.02,
+      flatShading: true,
+    });
+
+    // Surface detail is injected into the standard material rather than
+    // replaced with a custom shader, so the rocks keep the scene's lighting and
+    // still respond to the act's key light. Object-space coordinates mean the
+    // pattern is fixed to each rock and turns with it.
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>
+varying vec3 vRockPos;`)
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+  vRockPos = position;`);
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+          varying vec3 vRockPos;
+
+          float rockHash(vec3 p) {
+            return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
+          }
+          float rockNoise(vec3 p) {
+            vec3 i = floor(p), f = fract(p);
+            vec3 u = f * f * (3.0 - 2.0 * f);
+            return mix(
+              mix(mix(rockHash(i), rockHash(i + vec3(1,0,0)), u.x),
+                  mix(rockHash(i + vec3(0,1,0)), rockHash(i + vec3(1,1,0)), u.x), u.y),
+              mix(mix(rockHash(i + vec3(0,0,1)), rockHash(i + vec3(1,0,1)), u.x),
+                  mix(rockHash(i + vec3(0,1,1)), rockHash(i + vec3(1,1,1)), u.x), u.y),
+              u.z);
+          }
+          float rockFbm(vec3 p) {
+            float v = 0.0, a = 0.5;
+            for (int i = 0; i < 4; i++) { v += a * rockNoise(p); p *= 2.13; a *= 0.5; }
+            return v;
+          }`,
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          // Regolith: broad light and dark patches, then fine grit on top.
+          float mottle = rockFbm(vRockPos * 3.1);
+          float grit = rockFbm(vRockPos * 17.0);
+          float shade = 0.62 + mottle * 0.72 + (grit - 0.5) * 0.18;
+
+          // Darker in the hollows, the way dust collects.
+          float pit = smoothstep(0.34, 0.0, mottle);
+          shade *= 1.0 - pit * 0.42;
+
+          diffuseColor.rgb *= clamp(shade, 0.22, 1.35);
+
+          // A few brighter mineral flecks catching the light.
+          float fleck = smoothstep(0.86, 0.98, rockNoise(vRockPos * 26.0));
+          diffuseColor.rgb += vec3(0.16, 0.15, 0.13) * fleck;`,
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+          // Polished where it is exposed, dustier in the hollows.
+          roughnessFactor *= 0.82 + rockFbm(vRockPos * 8.0) * 0.3;`,
+        );
+    };
+
+    return mat;
+  }, []);
 
   const rocks = useMemo(() => {
     const rand = mulberry32(0xb0d1e5);
@@ -82,8 +187,18 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
       spin: (0.05 + rand() * 0.22) * (rand() > 0.5 ? 1 : -1),
       drift: 0.1 + rand() * 0.5,
       phase: rand() * Math.PI * 2,
+      // Warm iron-bearing rock through to cold grey, plus a few very dark ones.
+      tint: new Color().setHSL(0.06 + rand() * 0.05, 0.05 + rand() * 0.14, 0.24 + Math.pow(rand(), 1.6) * 0.3),
     }));
   }, [count]);
+
+  // Instance colours are static, so they are written once rather than per frame.
+  useEffect(() => {
+    const m = mesh.current;
+    if (!m) return;
+    for (let i = 0; i < rocks.length; i++) m.setColorAt(i, rocks[i].tint);
+    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [rocks]);
 
   const scratch = useMemo(
     () => ({ m: new Matrix4(), q: new Quaternion(), p: new Vector3(), s: new Vector3() }),
