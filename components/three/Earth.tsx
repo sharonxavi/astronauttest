@@ -141,11 +141,30 @@ export default function Earth({ reduce = false }: { reduce?: boolean }) {
       if (!mat || !("roughness" in mat)) return;
       if (first) {
         mesh.frustumCulled = false;
-        mat.roughness = 0.92;
+        mat.roughness = 0.88;
         mat.metalness = 0.0;
-        mat.envMapIntensity = 0.5;
+        mat.envMapIntensity = 0.6;
         // Set once: flipping `transparent` per frame recompiles the shader.
         mat.transparent = true;
+
+        // The model ships a detailed normal map. At default strength almost
+        // none of that relief reaches the eye and terrain reads as a flat
+        // photograph pasted on a ball.
+        mat.normalScale?.set(2.4, 2.4);
+
+        // Oceans are mirrors and land is not. A single roughness for the whole
+        // globe is the other half of why it looked printed: with this, the key
+        // light throws a real glint off water and the coastlines separate.
+        mat.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <roughnessmap_fragment>",
+            `#include <roughnessmap_fragment>
+            // diffuseColor already holds the sampled albedo at this point.
+            float sea = smoothstep(0.02, 0.20, diffuseColor.b - diffuseColor.r);
+            roughnessFactor = mix(roughnessFactor, 0.26, sea);`,
+          );
+        };
+        mat.needsUpdate = true;
       }
       mat.opacity = presence;
       mat.depthWrite = presence > 0.995;
