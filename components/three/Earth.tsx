@@ -122,9 +122,6 @@ export default function Earth({ reduce = false }: { reduce?: boolean }) {
     // single-mesh model, so the traversal is free, and mutating through the ref
     // keeps render values untouched.
     //
-    // Only go transparent while actually fading - a permanently transparent
-    // globe sorts badly against the atmosphere shell.
-    const fading = presence < 0.995;
     const first = !tuned.current;
     inner.current?.traverse((o) => {
       const mesh = o as Mesh;
@@ -136,10 +133,11 @@ export default function Earth({ reduce = false }: { reduce?: boolean }) {
         mat.roughness = 0.92;
         mat.metalness = 0.0;
         mat.envMapIntensity = 0.5;
+        // Set once: flipping `transparent` per frame recompiles the shader.
+        mat.transparent = true;
       }
-      mat.transparent = fading;
       mat.opacity = presence;
-      mat.depthWrite = !fading;
+      mat.depthWrite = presence > 0.995;
     });
     tuned.current = true;
 

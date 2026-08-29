@@ -9,6 +9,9 @@ import Nebula from "./Nebula";
 import Rig from "./Rig";
 import StarLayer from "./StarLayer";
 import Effects from "./Effects";
+import Asteroids from "./Asteroids";
+import Station from "./Station";
+import Warmup from "./Warmup";
 
 /**
  * The fixed 3D layer. Sits behind the scrolling content, which is transparent
@@ -52,9 +55,12 @@ export default function Scene({ onReady }: { onReady?: () => void }) {
           />
         </StarLayer>
         <Nebula mobile={mobile} reduce={reduce} />
+        <Station reduce={reduce} />
+        <Asteroids mobile={mobile} />
         <Rig reduce={reduce} />
         <Astronaut reduce={reduce} />
         <Effects mobile={mobile} />
+        <Warmup />
         <AdaptiveDpr pixelated />
         <Preload all />
       </Canvas>
