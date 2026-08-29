@@ -15,8 +15,9 @@ import {
 } from "three";
 import { scrollState, band, smoothstep, lerp } from "@/lib/scrollStore";
 import { earthState } from "@/lib/earthState";
+import { asset } from "@/lib/asset";
 
-const MODEL = "/models/earth.glb";
+const MODEL = asset("/models/earth.glb");
 /** World radius the camera rig is tuned around. */
 const RADIUS = 7.2;
 

@@ -19,7 +19,20 @@ const mono = JetBrains_Mono({
 const TITLE = "ORBIT. One flight, from the pad to the dark and back";
 const DESCRIPTION =
   "A scroll-driven account of a single mission: ignition, ascent, weightlessness, the unknown, and the long fall home.";
-const SITE = "https://orbit-mission-msn04.netlify.app";
+/**
+ * Absolute base for the OG tags. Derived from the build environment so the
+ * share card keeps working wherever this is published: GitHub Pages serves a
+ * project site from `https://<owner>.github.io/<repo>`, and a user site or a
+ * custom domain serves from the root.
+ */
+const SITE = (() => {
+  const slug = process.env.GITHUB_REPOSITORY;
+  if (!slug) return "https://orbit-mission-msn04.netlify.app";
+  const [owner, repo] = slug.split("/");
+  return repo.endsWith(".github.io")
+    ? `https://${repo}`
+    : `https://${owner}.github.io/${repo}`;
+})();
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

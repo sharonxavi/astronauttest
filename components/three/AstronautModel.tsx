@@ -16,10 +16,11 @@ import {
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { scrollState, lerp } from "@/lib/scrollStore";
 import { subjectScreen } from "@/lib/subject";
+import { asset } from "@/lib/asset";
 import { buildPoseRig, applyPose, type PoseRig } from "@/lib/pose";
 
-const MODEL = "/models/astronaut.glb";
-const DRACO = "/draco/";
+const MODEL = asset("/models/astronaut.glb");
+const DRACO = asset("/draco/");
 
 /**
  * How fast the body drifts through space, independent of how fast it tumbles.
