@@ -21,6 +21,12 @@ import { buildPoseRig, applyPose, type PoseRig } from "@/lib/pose";
 const MODEL = "/models/astronaut.glb";
 const DRACO = "/draco/";
 
+/**
+ * How fast the body drifts through space, independent of how fast it tumbles.
+ * Scales only the positional terms below, never the rotation ones.
+ */
+const DRIFT_RATE = 1.85;
+
 /** Target height in world units - the rig's camera distances assume roughly this. */
 const TARGET_HEIGHT = 1.95;
 
@@ -235,11 +241,14 @@ export default function AstronautModel({ reduce = false }: { reduce?: boolean })
       Math.sin(p * Math.PI * 2) * 0.5 + tumble * Math.PI * 0.55 + Math.sin(t * 0.29) * 0.2;
     g.rotation.z = Math.sin(p * Math.PI * 3.1) * 0.22 + Math.cos(t * 0.22) * 0.16;
 
-    // Free drift on top of the clip, wide enough to read at this camera distance.
-    g.position.y = Math.sin(t * 0.53) * 0.17 + Math.sin(p * Math.PI) * 0.25;
+    // Free drift on top of the clip, wide enough to read at this camera
+    // distance. Amplitudes are unchanged: only the rates scale, so he covers
+    // the same space but gets there sooner.
+    const d = t * DRIFT_RATE;
+    g.position.y = Math.sin(d * 0.53) * 0.17 + Math.sin(p * Math.PI) * 0.25;
     g.position.x =
-      Math.cos(t * 0.37) * 0.14 + Math.sin(t * 0.19) * 0.07 + Math.sin(p * Math.PI * 1.7) * 0.35;
-    g.position.z = Math.sin(t * 0.31) * 0.1;
+      Math.cos(d * 0.37) * 0.14 + Math.sin(d * 0.19) * 0.07 + Math.sin(p * Math.PI * 1.7) * 0.35;
+    g.position.z = Math.sin(d * 0.31) * 0.1;
 
     // Draw the figure in a touch as it tucks for re-entry.
     if (fit.current.ready) {
