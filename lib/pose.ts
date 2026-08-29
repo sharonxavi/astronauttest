@@ -179,14 +179,24 @@ const POSES: Pose[] = [
   },
 ];
 
+/**
+ * Overall tempo of limb motion. Higher is faster.
+ *
+ * Every timing below scales together, so raising this speeds the body up
+ * without flattening the stagger: limbs still arrive one after another, they
+ * just do it sooner. It also scales the per-joint drift, so the small constant
+ * motion keeps pace with the pose changes instead of lagging behind them.
+ */
+const TEMPO = 1.7;
+
 /** How long one joint takes to reach its new target. */
-const TRAVEL = 3.4;
+const TRAVEL = 3.4 / TEMPO;
 /** Gap between limb groups starting their move. */
-const GROUP_DELAY = 0.85;
+const GROUP_DELAY = 0.85 / TEMPO;
 /** Extra gap down a limb, so it unfurls shoulder to wrist. */
-const LINK_DELAY = 0.3;
+const LINK_DELAY = 0.3 / TEMPO;
 /** Time from the last limb settling to the next pose starting. */
-const DWELL = 5.5;
+const DWELL = 5.5 / TEMPO;
 
 const GROUP_COUNT = 6;
 const CYCLE = (GROUP_COUNT - 1) * GROUP_DELAY + 2 * LINK_DELAY + TRAVEL + DWELL;
@@ -277,15 +287,15 @@ export function applyPose(rig: PoseRig, time: number, amount = 1) {
     const a = poseValue(from, def.id);
     const b = poseValue(to, def.id);
 
+    // Drift keeps pace with the pose changes.
+    const w = time * TEMPO;
     const bend =
-      (a[0] + (b[0] - a[0]) * t + Math.sin(time * def.rate + def.phase) * def.sway[0]) * amount;
+      (a[0] + (b[0] - a[0]) * t + Math.sin(w * def.rate + def.phase) * def.sway[0]) * amount;
     const swing =
-      (a[1] +
-        (b[1] - a[1]) * t +
-        Math.sin(time * def.rate * 1.31 + def.phase * 1.7) * def.sway[1]) *
+      (a[1] + (b[1] - a[1]) * t + Math.sin(w * def.rate * 1.31 + def.phase * 1.7) * def.sway[1]) *
       amount;
     const twist =
-      (a[2] + (b[2] - a[2]) * t + Math.cos(time * def.rate * 0.87 + def.phase) * def.sway[2]) *
+      (a[2] + (b[2] - a[2]) * t + Math.cos(w * def.rate * 0.87 + def.phase) * def.sway[2]) *
       amount;
 
     acc.setFromAxisAngle(bendAxis, bend);
