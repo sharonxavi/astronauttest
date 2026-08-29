@@ -14,6 +14,7 @@ import {
   Vector3,
 } from "three";
 import { scrollState, band, smoothstep, lerp } from "@/lib/scrollStore";
+import { earthState } from "@/lib/earthState";
 
 const MODEL = "/models/earth.glb";
 /** World radius the camera rig is tuned around. */
@@ -113,6 +114,16 @@ export default function Earth({ reduce = false }: { reduce?: boolean }) {
 
     // Position stays scroll-driven (the reader is in control of that); only the
     // autonomous spin stops.
+    // Publish position so other content can keep clear of the planet.
+    earthState.x = g.position.x;
+    earthState.y = g.position.y;
+    earthState.z = g.position.z;
+    earthState.r = RADIUS * g.scale.x;
+    earthState.presence = presence;
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as { __earthState?: unknown }).__earthState = earthState;
+    }
+
     g.rotation.y = (reduce ? 0 : t * 0.018) + p * 0.5;
     g.rotation.z = 0.28; // axial tilt - a dead-straight globe reads as CGI
 

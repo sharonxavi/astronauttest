@@ -19,14 +19,14 @@ export default function ReturnAct() {
   const reduce = useReducedMotion();
 
   return (
-    <div>
+    <div className="scrim max-w-[34rem]">
       <span className="hud-label tabular text-[var(--act-accent)]">Re-entry sequence</span>
 
-      <h2 className="mt-4 text-[clamp(2.5rem,7vw,5.25rem)] font-light leading-[0.92] tracking-[-0.035em]">
+      <h2 className="mt-4 text-[clamp(2.25rem,6vw,4.5rem)] font-light leading-[0.92] tracking-[-0.035em]">
         Return
       </h2>
 
-      <ol className="mt-9 grid gap-x-10 gap-y-1 md:grid-cols-2">
+      <ol className="mt-8 grid gap-y-0.5">
         {STEPS.map((step, i) => (
           <motion.li
             key={step.name}
@@ -34,7 +34,7 @@ export default function ReturnAct() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.6 }}
             transition={{ duration: 0.5, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
-            className="grid grid-cols-[auto_1fr] items-baseline gap-4 py-3"
+            className="grid grid-cols-[auto_1fr] items-baseline gap-4 py-2"
           >
             <span className="tabular text-xs text-dim">{step.time}</span>
             <span>

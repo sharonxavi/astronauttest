@@ -13,6 +13,7 @@ import {
 } from "three";
 import { scrollState, band, smoothstep } from "@/lib/scrollStore";
 import { mulberry32 } from "@/lib/rand";
+import { earthState } from "@/lib/earthState";
 
 /**
  * A drifting rock field for the astronaut to fall through.
@@ -25,6 +26,11 @@ import { mulberry32 } from "@/lib/rand";
  * The geometry is a low icosahedron with its vertices pushed around, because a
  * field of smooth spheres reads as bubbles rather than stone.
  */
+/** How far outside the planet's surface rocks must stay. */
+const CLEARANCE = 1.4;
+/** Distance over which a rock shrinks away as it nears the planet. */
+const FADE_BAND = 3.5;
+
 export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
   const mesh = useRef<InstancedMesh>(null);
   const count = mobile ? 34 : 78;
@@ -57,10 +63,6 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
         roughness: 0.96,
         metalness: 0.02,
         flatShading: true,
-        // Set once. Toggling `transparent` at runtime invalidates the shader
-        // program and forces a recompile on the frame it changes.
-        transparent: true,
-        opacity: 0,
       }),
     [],
   );
@@ -102,7 +104,11 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
     if (!m.visible) return;
 
     const t = state.clock.elapsedTime;
-    (m.material as MeshStandardMaterial).opacity = presence;
+
+    // The field's slab overlaps where the planet sits, so rocks would otherwise
+    // intersect its surface as it recedes. Anything inside the planet, or in
+    // the shell just outside it, is scaled away rather than drawn.
+    const guard = earthState.presence > 0.01 ? earthState.r + CLEARANCE : 0;
 
     for (let i = 0; i < rocks.length; i++) {
       const rock = rocks[i];
@@ -114,9 +120,30 @@ export default function Asteroids({ mobile = false }: { mobile?: boolean }) {
         // travel: the astronaut is not moving, the world is.
         rock.origin.z + p * 34,
       );
-      scratch.s.setScalar(rock.scale);
+
+      // The field fades by shrinking, not by opacity, so the material can stay
+      // opaque and keep correct depth ordering against the planet.
+      let scale = rock.scale * presence;
+      if (guard > 0) {
+        const dx = scratch.p.x - earthState.x;
+        const dy = scratch.p.y - earthState.y;
+        const dz = scratch.p.z - earthState.z;
+        const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        // Hard floor: a drawn rock is always clear of the surface.
+        const floor = guard + rock.scale;
+        if (dist < floor) {
+          scale = 0;
+        } else if (dist < floor + FADE_BAND) {
+          // Shrink in over the approach so a rock never pops at the limb.
+          scale *= (dist - floor) / FADE_BAND;
+        }
+      }
+
+      scratch.s.setScalar(scale);
       scratch.m.compose(scratch.p, scratch.q, scratch.s);
       m.setMatrixAt(i, scratch.m);
+
     }
     m.instanceMatrix.needsUpdate = true;
   });
